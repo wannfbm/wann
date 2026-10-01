@@ -136,12 +136,12 @@ footer a:hover{color:var(--safelight)}
 <script>
 
 /* ---------- language state ---------- */
-let LANG = localStorage.getItem("wann-lang") || (navigator.language.startsWith("fr") ? "fr" : "en");
+let LANG = (()=>{ try { return localStorage.getItem("wann-lang"); } catch { return null; } })() || (navigator.language.startsWith("fr") ? "fr" : "en");
 
 function render(){
   document.documentElement.lang = LANG;
   document.getElementById("strap").textContent = UI.strap[LANG];
-  document.getElementById("scrolltxt").textContent = UI.scroll[LANG];
+  document.getElementById("scrolltxt").textContent = UI.cue[LANG];
   document.getElementById("about1").textContent = UI.about1[LANG];
   document.getElementById("about2").textContent = UI.about2[LANG];
   document.getElementById("specslist").innerHTML = `
@@ -184,7 +184,7 @@ function render(){
 
 document.getElementById("langtoggle").addEventListener("click", () => {
   LANG = LANG === "en" ? "fr" : "en";
-  localStorage.setItem("wann-lang", LANG);
+  try { localStorage.setItem("wann-lang", LANG); } catch {}
   render();
 });
 
