@@ -101,9 +101,6 @@ const SETS = [
           {x:30.5, y:51.0, zoom:3.6, text:{en:"White bars on the wing — a blue jay's signature.", fr:"Des barres blanches sur l'aile : la signature du geai bleu."}},
           {x:44.2, y:82.3, zoom:3.4, text:{en:"Gripping the wooden ledge.", fr:"Agrippé au rebord de bois."}}
         ]},
-      {src:"wild-dog.jpg", title:{en:"Evening watch",fr:"Garde du soir"}, exif:"135mm · ƒ5.6 · 1/250 · ISO 160", size:"w3", shape:"mid", ratio:62,
-        spots:[
-          {x:64.8, y:36.9, zoom:3.4, text:{en:"Whatever it's watching is just out of frame.", fr:"Ce qui retient son attention est juste hors cadre."}}
-        ]}
+      {src:"wild-dog.jpg", title:{en:"Evening watch",fr:"Garde du soir"}, exif:"135mm · ƒ5.6 · 1/250 · ISO 160", size:"w3", shape:"mid", ratio:62}
     ]}
 ];
