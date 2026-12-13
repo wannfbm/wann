@@ -36,11 +36,12 @@ button{font:inherit}
 
 .hero{position:relative;height:100svh;min-height:520px;overflow:hidden}
 .hero .frame{position:absolute;inset:0}
-.hero .frame::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(14,14,16,.95) 6%,rgba(14,14,16,.15) 55%,rgba(14,14,16,.55))}
+.hero .frame::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(14,14,16,.85) 0%,rgba(14,14,16,0) 42%)}
 .hero-copy{position:absolute;left:var(--pad);right:var(--pad);bottom:clamp(28px,7vh,72px);z-index:2}
-.hero h1{font-weight:800;letter-spacing:-.045em;line-height:.82;font-size:clamp(64px,19vw,230px);transform:translateY(14px);opacity:0;animation:rise 1s cubic-bezier(.2,.7,.2,1) .15s forwards}
+.hero h1{font-weight:600;letter-spacing:-.04em;line-height:.82;font-size:clamp(48px,8vw,110px);transform:translateY(14px);opacity:0;animation:rise 1s cubic-bezier(.2,.7,.2,1) .15s forwards}
 .hero h1 em{font-style:normal;color:var(--safelight)}
-.hero .strap{margin-top:14px;max-width:48ch;color:var(--gray);line-height:1.7;opacity:0;animation:rise .9s ease .45s forwards}
+.hero .strap{margin-top:28px;max-width:48ch;color:var(--gray);line-height:1.7;opacity:0;animation:rise .9s ease .45s forwards}
+@media(min-width:821px){.hero-copy{display:flex;justify-content:space-between;align-items:flex-end}.hero .strap{margin:0 44px 12px 0;text-align:right;max-width:36ch}}
 @keyframes rise{to{opacity:1;transform:none}}
 .scroll{position:absolute;right:var(--pad);bottom:clamp(28px,7vh,72px);z-index:2;color:var(--gray);writing-mode:vertical-rl}
 
@@ -99,7 +100,7 @@ footer a:hover{color:var(--safelight)}
 <header class="hero" id="top">
   <div class="frame"><img src="photos/street-youville.jpg" alt=""></div>
   <div class="hero-copy">
-    <h1>WANN<em>.</em></h1>
+    <h1>Wann<em>.</em></h1>
     <p class="strap mono" id="strap"></p>
   </div>
   <div class="scroll mono" id="scrolltxt"></div>
