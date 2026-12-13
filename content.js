@@ -11,8 +11,8 @@
    ========================================================= */
 
 const UI = {
-  strap:  { en:"Vieux-Québec after dark, plus landscapes and gardens around the province. Shot on a Sony a6400, edited by hand.",
-            fr:"Le Vieux-Québec après la tombée du jour, avec des paysages et des jardins de la province. Photographié au Sony a6400, retouché à la main." },
+  strap:  { en:"Vieux-Québec after dark, plus landscapes and gardens around the province. Shot on a Sony a6700, edited by hand.",
+            fr:"Le Vieux-Québec après la tombée du jour, avec des paysages et des jardins de la province. Photographié au Sony a6700, retouché à la main." },
   cue:    { en:"Scroll", fr:"Défiler" },
   about1: { en:"I shoot mostly on foot — walking a trail or a garden path until something lines up, then waiting for the light. Everything here is a single frame, edited but not built: exposure, colour and crop, nothing added that wasn't in front of the lens.",
             fr:"Je photographie surtout à pied — je marche un sentier ou une allée jusqu'à ce que quelque chose s'aligne, puis j'attends la lumière. Chaque image ici est une seule prise, retouchée mais pas construite : exposition, couleur et cadrage, rien ajouté qui n'était pas devant l'objectif." },
