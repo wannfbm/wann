@@ -68,3 +68,21 @@ test("every jpg in photos/ is used somewhere", () => {
   const unused = fs.readdirSync(PHOTOS_DIR).filter(f => /\.jpe?g$/i.test(f) && !used.has(f));
   assert.equal(unused.length, 0, `photos on disk but not in content.js: ${unused.join(", ")}`);
 });
+
+test("hidden details (spots) are valid", () => {
+  for (const p of allPhotos) {
+    for (const [i, sp] of (p.spots || []).entries()) {
+      const where = `${p.set}/${p.src} spot ${i + 1}`;
+      assert.ok(sp.x >= 0 && sp.x <= 100, `${where}: x must be 0-100`);
+      assert.ok(sp.y >= 0 && sp.y <= 100, `${where}: y must be 0-100`);
+      assert.ok(sp.zoom >= 2 && sp.zoom <= 5, `${where}: zoom must be 2-5`);
+      assertBilingual(sp.text, `${where}.text`);
+    }
+  }
+});
+
+test("new zoom UI strings are bilingual", () => {
+  for (const k of ["reset", "hintMouse", "hintTouch", "found", "nextDetail", "allFound"]) {
+    assertBilingual(UI[k], `UI.${k}`);
+  }
+});

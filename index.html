@@ -77,7 +77,35 @@ footer a:hover{color:var(--safelight)}
 .box{position:fixed;inset:0;z-index:100;background:rgba(10,10,12,.97);display:none;align-items:center;justify-content:center;padding:clamp(12px,4vw,64px)}
 .box.open{display:flex}
 .box figure{max-width:min(1500px,100%);display:flex;flex-direction:column;gap:12px;align-items:center}
-.box .stage img{max-height:78svh;max-width:100%;width:auto;height:auto;object-fit:contain}
+.box .stage{position:relative;max-width:100%}
+.box .view{position:relative;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;line-height:0;cursor:zoom-in}
+.box .view.zoomed{cursor:grab}
+.box .view.grabbing{cursor:grabbing}
+.box .pan{transform-origin:0 0;will-change:transform}
+.box .pan.anim{transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+.box .pan img{max-height:78svh;max-width:100%;width:auto;height:auto;object-fit:contain;-webkit-user-drag:none;pointer-events:none}
+/* loupe */
+.box .loupe{position:absolute;left:0;top:0;width:150px;height:150px;border-radius:50%;border:1px solid var(--bone);box-shadow:0 8px 30px rgba(0,0,0,.6),inset 0 0 0 3px rgba(14,14,16,.5);background-repeat:no-repeat;pointer-events:none;opacity:0;transition:opacity .12s}
+.box .loupe.on{opacity:1}
+/* hint + counter */
+.box .hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(14,14,16,.82);color:var(--bone);padding:7px 12px;font-size:11px;letter-spacing:.08em;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .4s;pointer-events:none}
+.box .hint.on{opacity:1}
+.box .badge{position:absolute;left:10px;top:10px;background:rgba(14,14,16,.82);color:var(--bone);padding:6px 10px;font-size:11px;letter-spacing:.1em;pointer-events:none}
+.box .badge i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--safelight);margin-right:8px}
+/* hidden details */
+.box .dot{position:absolute;left:calc(var(--x)*1%);top:calc(var(--y)*1%);width:26px;height:26px;margin:-13px 0 0 -13px;padding:0;border:0;background:none;cursor:pointer;transform:scale(calc(1/var(--s,1)));pointer-events:auto}
+.box .dot::before{content:"";position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4.5px;border-radius:50%;background:var(--safelight);box-shadow:0 0 0 1.5px rgba(14,14,16,.7)}
+.box .dot::after{content:"";position:absolute;inset:0;border-radius:50%;border:1.5px solid var(--safelight);animation:ping 2s ease-out infinite}
+.box .dot.seen::after{animation:none;opacity:0}
+.box .dot.seen::before{opacity:.55}
+@keyframes ping{0%{transform:scale(.35);opacity:.9}100%{transform:scale(1.1);opacity:0}}
+@media(hover:none){.box .dot{width:38px;height:38px;margin:-19px 0 0 -19px}}
+.box .note{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);width:min(440px,calc(100% - 20px));background:rgba(14,14,16,.94);border:1px solid var(--line);border-left:2px solid var(--safelight);padding:14px 16px;display:none;line-height:1.45;text-align:left}
+.box .note.top{top:10px;bottom:auto}
+.box .note.on{display:block}
+.box .note p{font-size:15px;color:var(--bone);margin-bottom:12px}
+.box .note .row{display:flex;align-items:center;gap:10px;color:var(--gray);font-size:11px;letter-spacing:.1em}
+.box .note .row span{margin-right:auto}
 .box figcaption{display:flex;justify-content:space-between;gap:24px;width:100%;color:var(--gray)}
 .box .ctrl{position:absolute;top:var(--pad);right:var(--pad);display:flex;gap:8px}
 .box button{background:none;border:1px solid var(--line);color:var(--bone);padding:8px 14px;cursor:pointer;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.14em}
@@ -123,12 +151,19 @@ footer a:hover{color:var(--safelight)}
 
 <div class="box" id="box" role="dialog" aria-modal="true" aria-label="Photo viewer">
   <div class="ctrl">
+    <button data-reset id="btnReset" hidden>Reset</button>
     <button data-nav="-1" id="btnPrev">← Prev</button>
     <button data-nav="1" id="btnNext">Next →</button>
     <button data-close id="btnClose">Close ✕</button>
   </div>
   <figure>
-    <div class="stage" id="stage"></div>
+    <div class="stage" id="stage">
+      <div class="view" id="view"><div class="pan" id="pan"></div></div>
+      <div class="loupe" id="loupe"></div>
+      <div class="badge mono" id="badge" hidden></div>
+      <div class="hint mono" id="hint"></div>
+      <div class="note" id="note" role="status"><p id="noteText"></p><div class="row mono"><span id="noteCount"></span><button data-next-detail id="btnNextDetail"></button><button data-close-note id="btnCloseNote" aria-label="Close">✕</button></div></div>
+    </div>
     <figcaption class="mono"><span id="capTitle"></span><span id="capExif"></span></figcaption>
   </figure>
 </div>
@@ -153,6 +188,7 @@ function render(){
   document.getElementById("btnPrev").textContent = UI.prev[LANG];
   document.getElementById("btnNext").textContent = UI.next[LANG];
   document.getElementById("btnClose").textContent = UI.close[LANG];
+  document.getElementById("btnReset").textContent = UI.reset[LANG];
   document.querySelectorAll(".langtoggle span").forEach(s =>
     s.classList.toggle("on", s.dataset.lang === LANG));
 
@@ -191,32 +227,209 @@ document.getElementById("langtoggle").addEventListener("click", () => {
 
 document.getElementById("yr").textContent = new Date().getFullYear();
 
-/* ---------- lightbox ---------- */
-const box = document.getElementById("box"), stage = document.getElementById("stage");
-let cur = 0;
+/* ---------- lightbox: zoom, loupe, hidden details ---------- */
+const $ = id => document.getElementById(id);
+const box = $("box"), stage = $("stage"), view = $("view"), pan = $("pan"),
+      loupe = $("loupe"), hint = $("hint"), badge = $("badge"), note = $("note");
+const MAXZ = 4, found = {};           // found[src] = Set of spot numbers seen (kept until you reload)
+const touchy = matchMedia("(hover:none)").matches;
+let cur = 0, Z = {s:1, x:0, y:0}, spots = [], spotIdx = -1, hintTimer;
+
+const rect = () => view.getBoundingClientRect();
+function clampZ(){
+  const r = rect();
+  Z.s = Math.min(MAXZ, Math.max(1, Z.s));
+  Z.x = Math.min(0, Math.max(r.width  * (1 - Z.s), Z.x));
+  Z.y = Math.min(0, Math.max(r.height * (1 - Z.s), Z.y));
+}
+function apply(anim){
+  clampZ();
+  pan.classList.toggle("anim", !!anim);
+  pan.style.transform = `translate(${Z.x}px,${Z.y}px) scale(${Z.s})`;
+  pan.style.setProperty("--s", Z.s);
+  const zoomed = Z.s > 1.01;
+  view.classList.toggle("zoomed", zoomed);
+  $("btnReset").hidden = !zoomed;
+  if (zoomed) hideLoupe();
+}
+function zoomAt(px, py, ns, anim){
+  ns = Math.min(MAXZ, Math.max(1, ns));
+  const k = ns / Z.s;
+  Z.x = px - (px - Z.x) * k;
+  Z.y = py - (py - Z.y) * k;
+  Z.s = ns;
+  apply(anim);
+}
+function resetZoom(anim){ Z = {s:1, x:0, y:0}; apply(anim); }
+
+/* loupe */
+function moveLoupe(px, py, lift){
+  const img = pan.querySelector("img");
+  if (!img || Z.s > 1.01) return;
+  const r = rect(), L = 150;
+  const K = Math.min(3.2, Math.max(2, img.naturalWidth / r.width));
+  loupe.style.backgroundImage = `url("${img.src}")`;
+  loupe.style.backgroundSize = `${r.width*K}px ${r.height*K}px`;
+  loupe.style.backgroundPosition = `${L/2 - px*K}px ${L/2 - py*K}px`;
+  loupe.style.transform = `translate(${px - L/2}px,${py - L/2 - (lift||0)}px)`;
+  loupe.classList.add("on");
+}
+function hideLoupe(){ loupe.classList.remove("on"); }
+
+/* hint + counter */
+function showHint(){
+  hint.textContent = touchy ? UI.hintTouch[LANG] : UI.hintMouse[LANG];
+  hint.classList.add("on");
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(() => hint.classList.remove("on"), 4200);
+}
+function updateBadge(){
+  const p = window._flat[cur], n = spots.length;
+  badge.hidden = !n;
+  if (!n) return;
+  const got = (found[p.src] || new Set()).size;
+  badge.innerHTML = `<i></i>` + (got === n ? UI.allFound[LANG] : `${got}/${n} ${UI.found[LANG]}`);
+}
+
+/* hidden details */
+function goSpot(i){
+  const p = window._flat[cur], sp = spots[i], r = rect();
+  spotIdx = i;
+  (found[p.src] = found[p.src] || new Set()).add(i);
+  pan.querySelectorAll(".dot")[i].classList.add("seen");
+  const top = sp.y > 55, small = r.height < 340, ty = top ? (small ? 0.74 : 0.62) : (small ? 0.27 : 0.4);
+  Z.s = sp.zoom;
+  Z.x = r.width * .5 - sp.x/100 * r.width * Z.s;
+  Z.y = r.height * ty - sp.y/100 * r.height * Z.s;
+  apply(true);
+  $("noteText").textContent = sp.text[LANG];
+  $("noteCount").textContent = `${i+1}/${spots.length}`;
+  $("btnNextDetail").textContent = UI.nextDetail[LANG];
+  $("btnNextDetail").hidden = spots.length < 2;
+  note.classList.toggle("top", top);
+  note.classList.add("on");
+  hint.classList.remove("on");
+  updateBadge();
+}
+function closeNote(){ note.classList.remove("on"); spotIdx = -1; }
+
 function show(i){
   const flat = window._flat;
   cur = (i + flat.length) % flat.length;
   const p = flat[cur];
-  stage.innerHTML = `<img src="photos/${p.src}" alt="${p.title[LANG]}">`;
+  spots = p.spots || [];
+  closeNote(); hideLoupe();
+  const seen = found[p.src] || new Set();
+  pan.innerHTML = `<img src="photos/${p.src}" alt="${p.title[LANG]}" draggable="false">` +
+    spots.map((s,k) => `<button class="dot${seen.has(k) ? " seen" : ""}" style="--x:${s.x};--y:${s.y}" data-spot="${k}" aria-label="Hidden detail ${k+1}"></button>`).join("");
+  Z = {s:1, x:0, y:0}; apply(false);
   capTitle.textContent = `${String(cur+1).padStart(3,"0")} — ${p.title[LANG]}`;
   capExif.textContent = p.exif;
   box.classList.add("open");
   document.body.style.overflow = "hidden";
+  updateBadge(); showHint();
 }
-function closeBox(){ box.classList.remove("open"); document.body.style.overflow = ""; }
+function closeBox(){ box.classList.remove("open"); document.body.style.overflow = ""; hideLoupe(); }
+
 document.addEventListener("click", e => {
   const cell = e.target.closest(".cell");
   if (cell) return show(+cell.dataset.i);
+  const dot = e.target.closest(".dot");
+  if (dot) return goSpot(+dot.dataset.spot);
+  if (e.target.closest("[data-next-detail]")) return goSpot((spotIdx + 1) % spots.length);
+  if (e.target.closest("[data-close-note]")) return closeNote();
+  if (e.target.closest("[data-reset]")) { closeNote(); return resetZoom(true); }
   if (e.target.closest("[data-close]") || e.target === box) return closeBox();
   const nav = e.target.closest("[data-nav]");
   if (nav) show(cur + (+nav.dataset.nav));
 });
+
+/* mouse wheel + trackpad pinch */
+view.addEventListener("wheel", e => {
+  e.preventDefault();
+  const r = rect();
+  zoomAt(e.clientX - r.left, e.clientY - r.top, Z.s * Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0018)), false);
+}, {passive:false});
+
+/* pointers: drag, pinch, double-tap, loupe */
+const ptrs = new Map();
+let lastTap = {t:0, x:0, y:0}, down = null, pinchD = 0, lpTimer = null, loupeTouch = false;
+const pos = e => { const r = rect(); return {x:e.clientX - r.left, y:e.clientY - r.top}; };
+
+view.addEventListener("pointerdown", e => {
+  if (e.target.closest(".dot")) return;
+  view.setPointerCapture(e.pointerId);
+  ptrs.set(e.pointerId, pos(e));
+  clearTimeout(hintTimer); hint.classList.remove("on");
+  if (ptrs.size === 1) {
+    down = {t:Date.now(), x:e.clientX, y:e.clientY, moved:false};
+    if (e.pointerType === "touch" && Z.s <= 1.01) {
+      lpTimer = setTimeout(() => { loupeTouch = true; const p = ptrs.values().next().value; if (p) moveLoupe(p.x, p.y, 90); }, 280);
+    }
+  } else if (ptrs.size === 2) {
+    clearTimeout(lpTimer); loupeTouch = false; hideLoupe();
+    const [a,b] = [...ptrs.values()]; pinchD = Math.hypot(a.x-b.x, a.y-b.y);
+    if (down) down.moved = true;
+  }
+});
+view.addEventListener("pointermove", e => {
+  const p = pos(e);
+  if (!ptrs.has(e.pointerId)) {                       // plain mouse hover
+    if (e.pointerType === "mouse" && Z.s <= 1.01 && !e.target.closest(".dot")) moveLoupe(p.x, p.y); else hideLoupe();
+    return;
+  }
+  const prev = ptrs.get(e.pointerId);
+  ptrs.set(e.pointerId, p);
+  if (ptrs.size === 2) {                              // pinch
+    const [a,b] = [...ptrs.values()], d = Math.hypot(a.x-b.x, a.y-b.y);
+    if (pinchD > 0) { const cx=(a.x+b.x)/2, cy=(a.y+b.y)/2; zoomAt(cx, cy, Z.s * d / pinchD, false); }
+    pinchD = d; return;
+  }
+  if (down && !down.moved && Math.hypot(e.clientX-down.x, e.clientY-down.y) > 6) {
+    down.moved = true; clearTimeout(lpTimer);
+  }
+  if (loupeTouch) return moveLoupe(p.x, p.y, 90);
+  if (Z.s > 1.01 && down && down.moved) {             // drag to move
+    view.classList.add("grabbing");
+    Z.x += p.x - prev.x; Z.y += p.y - prev.y; apply(false);
+  } else if (e.pointerType === "mouse" && Z.s <= 1.01) moveLoupe(p.x, p.y);
+});
+function endPointer(e){
+  if (!ptrs.has(e.pointerId)) return;
+  const p = ptrs.get(e.pointerId);
+  ptrs.delete(e.pointerId);
+  clearTimeout(lpTimer); view.classList.remove("grabbing");
+  if (loupeTouch) { loupeTouch = false; hideLoupe(); down = null; return; }
+  if (ptrs.size === 0 && down && !down.moved && e.type === "pointerup") {   // a tap
+    const now = Date.now();
+    if (now - lastTap.t < 320 && Math.hypot(p.x-lastTap.x, p.y-lastTap.y) < 30) {
+      lastTap.t = 0;
+      if (Z.s > 1.2) { closeNote(); resetZoom(true); } else zoomAt(p.x, p.y, 2.5, true);
+    } else lastTap = {t:now, x:p.x, y:p.y};
+  }
+  if (ptrs.size === 0) down = null;
+  pinchD = 0;
+}
+view.addEventListener("pointerup", endPointer);
+view.addEventListener("pointercancel", endPointer);
+view.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") hideLoupe(); });
+window.addEventListener("resize", () => { if (box.classList.contains("open")) apply(false); });
+
 document.addEventListener("keydown", e => {
   if (!box.classList.contains("open")) return;
-  if (e.key === "Escape") closeBox();
-  if (e.key === "ArrowRight") show(cur+1);
-  if (e.key === "ArrowLeft") show(cur-1);
+  const zoomed = Z.s > 1.01, r = rect(), c = [r.width/2, r.height/2];
+  if (e.key === "Escape") {
+    if (note.classList.contains("on")) closeNote();
+    else if (zoomed) resetZoom(true);
+    else closeBox();
+  }
+  else if (e.key === "+" || e.key === "=") zoomAt(c[0], c[1], Z.s * 1.5, true);
+  else if (e.key === "-" || e.key === "_") { zoomAt(c[0], c[1], Z.s / 1.5, true); }
+  else if (e.key === "0") { closeNote(); resetZoom(true); }
+  else if (e.key === "ArrowRight") zoomed ? (Z.x -= 80, apply(false)) : show(cur+1);
+  else if (e.key === "ArrowLeft")  zoomed ? (Z.x += 80, apply(false)) : show(cur-1);
+  else if (e.key === "ArrowUp"   && zoomed) { Z.y += 80; apply(false); e.preventDefault(); }
+  else if (e.key === "ArrowDown" && zoomed) { Z.y -= 80; apply(false); e.preventDefault(); }
 });
 
 /* ---------- highlight the section you're in ---------- */

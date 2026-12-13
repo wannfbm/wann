@@ -8,6 +8,10 @@
    ratio  — height as % of width (62 = horizontal, 150 = vertical)
    size   — grid version only: w6 full row · w4 · w3 half · w2 third
    shape  — cinema version only: wide · mid · tall
+   spots  — OPTIONAL hidden details (main page only). Each one:
+            x, y  = position in % from the top-left of the photo
+            zoom  = how far it zooms in (2 to 5)
+            text  = {en, fr} short note shown when someone finds it
    ========================================================= */
 
 const UI = {
@@ -24,7 +28,13 @@ const UI = {
   index:  { en:"Index", fr:"Index" },
   prev:   { en:"← Prev", fr:"← Préc." },
   next:   { en:"Next →", fr:"Suiv. →" },
-  close:  { en:"Close ✕", fr:"Fermer ✕" }
+  close:  { en:"Close ✕", fr:"Fermer ✕" },
+  reset:  { en:"Reset", fr:"Réinitialiser" },
+  hintMouse: { en:"Scroll to zoom · drag to move · double-click to zoom in", fr:"Molette pour zoomer · glisser pour déplacer · double-clic pour zoomer" },
+  hintTouch: { en:"Pinch to zoom · hold to magnify", fr:"Pincer pour zoomer · maintenir pour agrandir" },
+  found:  { en:"details found", fr:"détails trouvés" },
+  nextDetail: { en:"Next detail →", fr:"Détail suivant →" },
+  allFound: { en:"All found ✓", fr:"Tous trouvés ✓" }
 };
 
 const HERO = "photos/street-youville.jpg";
@@ -33,12 +43,34 @@ const SETS = [
   { id:"street", name:{en:"Street",fr:"Rue"}, note:{en:"Vieux-Québec, after dark",fr:"Vieux-Québec, à la nuit tombée"},
     photos:[
       {src:"street-undercastle2.jpg", title:{en:"Frontenac, looking up",fr:"Le Frontenac, vu d'en bas"}, exif:"30mm · ƒ2.5 · 1/50 · ISO 500", size:"w2", shape:"tall", ratio:150},
-      {src:"street-street.jpg", title:{en:"Place d'Armes, blue hour",fr:"Place d'Armes, heure bleue"}, exif:"30mm · ƒ2.8 · 1/50 · ISO 400", size:"w2", shape:"tall", ratio:150},
-      {src:"street-light.jpg", title:{en:"Lamp and empty chairs",fr:"Lampadaire et chaises vides"}, exif:"50mm · ƒ5 · 1/8 · ISO 6400", size:"w2", shape:"tall", ratio:150},
-      {src:"street-street2.jpg", title:{en:"Popcorn shop, rue Sainte-Angèle",fr:"Boutique de popcorn, rue Sainte-Angèle"}, exif:"30mm · ƒ2 · 1/160 · ISO 1600", size:"w3", shape:"wide", ratio:62},
-      {src:"street-flowers.jpg", title:{en:"Champlain over the beds",fr:"Champlain au-dessus des massifs"}, exif:"30mm · ƒ1.6 · 1/50 · ISO 200", size:"w3", shape:"mid", ratio:62},
+      {src:"street-street.jpg", title:{en:"Place d'Armes, blue hour",fr:"Place d'Armes, heure bleue"}, exif:"30mm · ƒ2.8 · 1/50 · ISO 400", size:"w2", shape:"tall", ratio:150,
+        spots:[
+          {x:57.0, y:46.8, zoom:3.4, text:{en:"One lantern, still warm against the blue.", fr:"Un lampadaire encore chaud contre le bleu."}},
+          {x:57.7, y:57.8, zoom:3.4, text:{en:"A flower basket, hanging from the lamp post.", fr:"Un panier de fleurs suspendu au lampadaire."}},
+          {x:69.5, y:52.3, zoom:3.6, text:{en:"10-minute parking, 8 am to 10 pm.", fr:"Stationnement de 10 min, de 8 h à 22 h."}}
+        ]},
+      {src:"street-light.jpg", title:{en:"Lamp and empty chairs",fr:"Lampadaire et chaises vides"}, exif:"50mm · ƒ5 · 1/8 · ISO 6400", size:"w2", shape:"tall", ratio:150,
+        spots:[
+          {x:54.2, y:53.6, zoom:3.4, text:{en:"String lights, hung between the trees.", fr:"Une guirlande lumineuse, accrochée entre les arbres."}}
+        ]},
+      {src:"street-street2.jpg", title:{en:"Popcorn shop, rue Sainte-Angèle",fr:"Boutique de popcorn, rue Sainte-Angèle"}, exif:"30mm · ƒ2 · 1/160 · ISO 1600", size:"w3", shape:"wide", ratio:62,
+        spots:[
+          {x:77.8, y:59.3, zoom:3.4, text:{en:"Popcorn being made, right behind the glass.", fr:"Le popcorn se fait juste derrière la vitre."}},
+          {x:43.6, y:72.7, zoom:3.6, text:{en:"The sign asks: sweet or salty?", fr:"L'ardoise demande : sucré ou salé ?"}}
+        ]},
+      {src:"street-flowers.jpg", title:{en:"Champlain over the beds",fr:"Champlain au-dessus des massifs"}, exif:"30mm · ƒ1.6 · 1/50 · ISO 200", size:"w3", shape:"mid", ratio:62,
+        spots:[
+          {x:49.5, y:28.1, zoom:3.4, text:{en:"Champlain, against the last of the blue.", fr:"Champlain, contre les dernières lueurs bleues."}},
+          {x:10.6, y:56.1, zoom:3.4, text:{en:"A sculpture, framed by flags and flowers.", fr:"Une sculpture, entre les drapeaux et les fleurs."}}
+        ]},
       {src:"street-undercastle.jpg", title:{en:"Turret and cloud",fr:"Tourelle et nuage"}, exif:"30mm · ƒ4 · 1/4000 · ISO 100", size:"w3", shape:"mid", ratio:62},
-      {src:"street-castle.jpg", title:{en:"The whole facade",fr:"La façade en entier"}, exif:"30mm · ƒ4.5 · 1/400 · ISO 100", size:"w3", shape:"wide", ratio:60}
+      {src:"street-castle.jpg", title:{en:"The whole facade",fr:"La façade en entier"}, exif:"30mm · ƒ4.5 · 1/400 · ISO 100", size:"w3", shape:"wide", ratio:60,
+        spots:[
+          {x:81.8, y:56.0, zoom:4, text:{en:"A Canadian flag, flying above the rooftops.", fr:"Un drapeau canadien flotte au-dessus des toits."}},
+          {x:81.2, y:72.1, zoom:4, text:{en:"A clock face on the dome tower.", fr:"Une horloge sur la tour à dôme."}},
+          {x:12.8, y:91.5, zoom:3.4, text:{en:"A giant ice cream cone, parked under the awning.", fr:"Un cornet géant, juste sous l'auvent."}},
+          {x:26.4, y:95.7, zoom:3.4, text:{en:"An old cannon, a few steps from the ice cream.", fr:"Un vieux canon, à deux pas des cornets."}}
+        ]}
     ]},
   { id:"landscape", name:{en:"Landscape",fr:"Paysage"}, note:{en:"Québec, on foot",fr:"Le Québec, à pied"},
     photos:[
@@ -63,7 +95,15 @@ const SETS = [
     ]},
   { id:"wildlife", name:{en:"Wildlife",fr:"Faune"}, note:{en:"Long lens, longer patience",fr:"Long téléobjectif, plus longue patience"},
     photos:[
-      {src:"wild-bird.jpg", title:{en:"Blue jay in the rain",fr:"Geai bleu sous la pluie"}, exif:"121mm · ƒ5.6 · 1/200 · ISO 640", size:"w3", shape:"wide", ratio:62},
-      {src:"wild-dog.jpg", title:{en:"Evening watch",fr:"Garde du soir"}, exif:"135mm · ƒ5.6 · 1/250 · ISO 160", size:"w3", shape:"mid", ratio:62}
+      {src:"wild-bird.jpg", title:{en:"Blue jay in the rain",fr:"Geai bleu sous la pluie"}, exif:"121mm · ƒ5.6 · 1/200 · ISO 640", size:"w3", shape:"wide", ratio:62,
+        spots:[
+          {x:50.2, y:30.6, zoom:3.4, text:{en:"Wet crest, steady eye.", fr:"Crête mouillée, regard fixe."}},
+          {x:30.5, y:51.0, zoom:3.6, text:{en:"White bars on the wing — a blue jay's signature.", fr:"Des barres blanches sur l'aile : la signature du geai bleu."}},
+          {x:44.2, y:82.3, zoom:3.4, text:{en:"Gripping the wooden ledge.", fr:"Agrippé au rebord de bois."}}
+        ]},
+      {src:"wild-dog.jpg", title:{en:"Evening watch",fr:"Garde du soir"}, exif:"135mm · ƒ5.6 · 1/250 · ISO 160", size:"w3", shape:"mid", ratio:62,
+        spots:[
+          {x:64.8, y:36.9, zoom:3.4, text:{en:"Whatever it's watching is just out of frame.", fr:"Ce qui retient son attention est juste hors cadre."}}
+        ]}
     ]}
 ];
